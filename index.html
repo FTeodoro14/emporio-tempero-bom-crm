@@ -1122,20 +1122,84 @@ function refreshPagResumo(){
 window.addDraftItem=function(){ var cat=produtosCatalogo(); if(!cat.length){toast("Cadastre um produto primeiro.");return;} pedidoItensDraft.push({produto_id:cat[0].id,quantidade:1}); $("draftItens").innerHTML=itensHtml(); refreshPedidoTotal(); };
 window.addDraftAvulso=function(){ pedidoItensDraft.push({avulso:true,nome:"",preco:"",quantidade:1}); $("draftItens").innerHTML=itensHtml(); refreshPedidoTotal(); var nomes=$("draftItens").querySelectorAll(".item-row.avulsa input[type=text]"); if(nomes.length) nomes[nomes.length-1].focus(); };
 
-/* Cadastro rápido de cliente dentro da própria venda */
+/* Cadastro rápido de cliente dentro da própria venda.
+   Correção do bug "a venda sai no nome de outro cliente": antes, o cliente
+   novo era só acrescentado como uma opção na lista da venda, sem entrar no
+   estado local (na nuvem, a lista de clientes só recarregava depois) e sem
+   conferir se a seleção tinha pegado mesmo. Se qualquer passo falhasse em
+   silêncio, a venda era salva no cliente que já estava selecionado — o
+   primeiro da lista. Agora: o cliente entra no estado na hora, a lista da
+   venda é remontada a partir do cadastro com ele selecionado e conferido,
+   o nome escolhido fica escrito embaixo da lista, o botão trava durante o
+   salvamento e qualquer erro aparece dentro do próprio formulário. */
 window.toggleNovoClienteRapido=function(){ var b=$("novoCliRapido"); if(b) b.style.display = b.style.display==="none"? "block":"none"; };
+window.clienteSelMudou=function(sel){
+  var l=$("fo-cliente-sel"); if(!l||!sel) return;
+  var c=cliById(sel.value);
+  l.innerHTML = c? 'Cliente desta venda: <strong>'+esc(c.nome)+'</strong>' : 'Nenhum cliente selecionado nesta venda.';
+};
+async function buscarClientePorTel(tel, nome){
+  if(!sb) return null;
+  try{
+    var q=await sb.from("clientes").select("*").eq("telefone", tel);
+    var rows=(!q.error && q.data)? q.data : [];
+    for(var i=0;i<rows.length;i++){ if(String(rows[i].nome||"").trim().toLowerCase()===String(nome||"").trim().toLowerCase()) return rows[i]; }
+    if(rows.length===1) return rows[0];
+  }catch(e){}
+  return null;
+}
+async function inserirClienteRapido(payload){
+  if(!online || !sb) return await dbInsert("clientes", payload);
+  try{
+    var rec=await dbInsert("clientes", payload);
+    if(rec && rec.id!=null) return rec;
+    throw new Error("retorno vazio");
+  }catch(e1){
+    /* O cadastro pode ter entrado mesmo com erro no retorno da nuvem:
+       procura o cliente pelo WhatsApp antes de tentar de novo, para não
+       duplicar nem perder o cadastro. */
+    var achado=await buscarClientePorTel(payload.telefone, payload.nome);
+    if(achado) return achado;
+    var r2=await sb.from("clientes").insert(payload);
+    if(r2.error) throw new Error(r2.error.message);
+    var achado2=await buscarClientePorTel(payload.telefone, payload.nome);
+    if(achado2) return achado2;
+    throw new Error("Não consegui confirmar o cadastro. Confira o cliente na aba Clientes antes de salvar a venda.");
+  }
+}
+var salvandoCliRapido=false;
 window.salvarClienteRapido=async function(){
+  if(salvandoCliRapido) return;
   var nome=$("fqr-nome").value.trim(), tel=$("fqr-tel").value.trim();
-  if(!nome){ toast("Informe o nome do cliente."); return; }
-  if(!tel){ toast("Informe o WhatsApp — é para ele que vai a mensagem de pós-venda."); return; }
-  var rec;
-  try{ rec=await dbInsert("clientes",{nome:nome,telefone:tel,bloco:$("fqr-bloco").value.trim()||null,status:"novo",ultima_interacao:new Date().toISOString().slice(0,10)}); }
-  catch(e){ toast("Erro ao cadastrar cliente: "+e.message); return; }
+  var errBox=$("fqr-erro"), btn=$("fqr-salvar");
+  function erroRapido(msg){ if(errBox){ errBox.textContent=msg; errBox.style.display="block"; } toast(msg); }
+  if(errBox) errBox.style.display="none";
+  if(!nome){ erroRapido("Informe o nome do cliente."); return; }
+  if(!tel){ erroRapido("Informe o WhatsApp — é para ele que vai a mensagem de pós-venda."); return; }
+  salvandoCliRapido=true; if(btn){ btn.disabled=true; btn.textContent="Salvando cliente…"; }
+  function liberarBotao(){ salvandoCliRapido=false; if(btn){ btn.disabled=false; btn.textContent="Adicionar cliente e usar nesta venda"; } }
+  var rec=null;
+  try{ rec=await inserirClienteRapido({nome:nome,telefone:tel,bloco:$("fqr-bloco").value.trim()||null,status:"novo",ultima_interacao:new Date().toISOString().slice(0,10)}); }
+  catch(e){ liberarBotao(); erroRapido("Não consegui cadastrar "+nome+": "+e.message+" O cliente NÃO entrou nesta venda — corrija e toque em salvar de novo."); return; }
+  if(!rec || rec.id==null){ liberarBotao(); erroRapido("O cadastro de "+nome+" não foi confirmado. Confira na aba Clientes antes de salvar a venda."); return; }
+  liberarBotao();
+  /* 1) O cliente novo entra no estado local imediatamente — na nuvem, a
+     lista de clientes só era recarregada depois, e a venda lia um cadastro
+     velho, sem o cliente que acabou de ser criado. */
+  if(!cliById(rec.id)) S.clientes.push(rec);
+  /* 2) A lista de clientes da venda é remontada a partir do cadastro (não
+     só acrescentada) e o cliente novo fica selecionado, com conferência:
+     se o valor não pegar, força pelo índice da opção. */
   var sel=$("fo-cliente");
-  if(sel){ var opt=document.createElement("option"); opt.value=rec.id; opt.textContent=nome; sel.appendChild(opt); sel.value=rec.id; }
+  if(sel){
+    sel.innerHTML=S.clientes.map(function(c){return '<option value="'+c.id+'">'+esc(c.nome)+'</option>'}).join("");
+    sel.value=String(rec.id);
+    if(sel.value!==String(rec.id)){ for(var oi=0; oi<sel.options.length; oi++){ if(String(sel.options[oi].value)===String(rec.id)){ sel.selectedIndex=oi; break; } } }
+    clienteSelMudou(sel);
+  }
   var box=$("novoCliRapido"); if(box) box.style.display="none";
-  toast("Cliente "+nome+" cadastrado e selecionado na venda.");
-  if(!online) renderAll();
+  toast("Cliente "+(rec.nome||nome)+" cadastrado e selecionado nesta venda.");
+  if(!online) renderAll(); else renderClientes();
 };
 
 /* ---------- Pós-venda no WhatsApp + comemoração ---------- */
@@ -1211,13 +1275,15 @@ window.editarPedido = function(id){
   var pagsExist = p? pagamentosDoPedido(p) : [];
   pedidoPagamentosDraft = pagsExist.length? pagsExist.map(function(x){ return {forma:x.forma, valor:(x.valor==null? "" : x.valor)}; }) : [{forma:"",valor:""}];
   openSheet('<h2>'+(p?"Corrigir pedido":"Nova venda / pedido")+'</h2><p class="hint muted">Salvar a venda já baixa os itens do estoque — em qualquer status. Só o status <strong>cancelado</strong> devolve os itens (e não baixa nada). Cliente novo? Cadastre aqui mesmo, sem sair da venda.</p>'
-  + field("Cliente",'<select id="fo-cliente">'+S.clientes.map(function(c){return '<option value="'+c.id+'" '+(p&&p.cliente_id===c.id?"selected":"")+'>'+esc(c.nome)+'</option>'}).join("")+'</select>')
+  + field("Cliente",'<select id="fo-cliente" onchange="clienteSelMudou(this)">'+S.clientes.map(function(c){return '<option value="'+c.id+'" '+(p&&p.cliente_id===c.id?"selected":"")+'>'+esc(c.nome)+'</option>'}).join("")+'</select>')
+  + '<p class="small" id="fo-cliente-sel" style="margin:-6px 0 8px;color:var(--olive-dark)"></p>'
   + '<div style="margin:-4px 0 6px"><button class="btn btn-ghost btn-sm" type="button" onclick="toggleNovoClienteRapido()">+ Novo cliente (sem sair da venda)</button></div>'
   + '<div id="novoCliRapido" style="display:none;border:1px dashed var(--line);border-radius:12px;padding:12px;margin-bottom:8px">'
   + field("Nome do cliente *",'<input id="fqr-nome" placeholder="Nome de quem está comprando">')
   + '<div class="frow">'+field("WhatsApp (com DDD) *",'<input id="fqr-tel" placeholder="(61) 9....">')+field("Bloco / endereço curto",'<input id="fqr-bloco" placeholder="Ex.: Bloco C">')+'</div>'
-  + '<button class="btn btn-olive btn-sm" type="button" onclick="salvarClienteRapido()">Adicionar cliente e usar nesta venda</button>'
-  + '<p class="small muted" style="margin:8px 0 0">O WhatsApp é o número que recebe a mensagem de pós-venda quando a venda for marcada como paga.</p></div>'
+  + '<button class="btn btn-olive btn-sm" type="button" id="fqr-salvar" onclick="salvarClienteRapido()">Adicionar cliente e usar nesta venda</button>'
+  + '<p id="fqr-erro" class="small" style="display:none;margin:8px 0 0;color:var(--danger);font-weight:700"></p>'
+  + '<p class="small muted" style="margin:8px 0 0">O WhatsApp é o número que recebe a mensagem de pós-venda quando a venda for marcada como paga. Ao salvar, o nome do cliente aparece escrito embaixo da lista de clientes — confira esse nome antes de salvar a venda.</p></div>'
   + '<div class="field"><label>Itens</label><div id="draftItens">'+itensHtml()+'</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" type="button" onclick="addDraftItem()">+ Item do catálogo</button><button class="btn btn-olive" type="button" onclick="addDraftAvulso()">+ Item avulso — digitar nome e preço</button></div><p class="small muted" style="margin:8px 0 0">Item avulso: para vender algo que não está no catálogo ou com preço diferente do catálogo (desconto, produto montado na hora). Digite o nome, o preço e a quantidade — ele entra no total da venda e no Financeiro, sem mexer no estoque.</p></div>'
   + '<div class="frow">'+field("Data da venda",'<input id="fo-data" type="date" value="'+(p? String(p.created_at).slice(0,10) : new Date().toISOString().slice(0,10))+'">')+field("Status do pedido",'<select id="fo-status"><option value="interesse">Interesse</option><option value="orcamento">Orçamento</option><option value="reservado">Reservado</option><option value="confirmado">Confirmado</option><option value="entregue">Entregue</option><option value="cancelado">Cancelado</option></select>')+'</div>'
   + field("Pagamento",'<select id="fo-pag"><option value="pendente">Pendente</option><option value="recebido">Recebido</option><option value="estornado">Estornado</option></select>')
@@ -1227,6 +1293,7 @@ window.editarPedido = function(id){
   + '<p style="font-size:18px">Total: <strong id="draftTotal">'+fmt(draftTotal())+'</strong></p>'
   + '<div style="display:flex;gap:8px"><button class="btn btn-primary" style="flex:1" onclick="salvarPedido(\''+(id||"")+'\')">Salvar pedido</button><button class="btn btn-ghost" onclick="closeSheet()">Cancelar</button></div>');
   if(p){ $("fo-status").value=p.status; $("fo-pag").value=p.pagamento_status; }
+  var selIni=$("fo-cliente"); if(selIni) clienteSelMudou(selIni);
   refreshPagResumo();
 };
 /* Gestão de estoque: TODA venda salva baixa o estoque na hora — não precisa
@@ -1243,7 +1310,7 @@ window.salvarPedido = async function(id){
   if(!pedidoItensDraft.length){toast("Adicione ao menos um item.");return;}
   for(var vi=0; vi<pedidoItensDraft.length; vi++){ var vit=pedidoItensDraft[vi]; if(vit.avulso && (!(vit.nome||"").trim() || !(Number(vit.preco)>0))){ toast("Item avulso precisa de nome e de um preço maior que zero."); return; } }
   var total=draftTotal(), status=$("fo-status").value, pag=$("fo-pag").value, cliente=$("fo-cliente").value;
-  if(!cliente){toast("Cadastre um cliente primeiro.");return;}
+  if(!cliente || !cliById(cliente)){ toast("Confira o cliente desta venda: o nome selecionado não está no cadastro. Selecione o cliente na lista — ou cadastre pelo botão + Novo cliente — antes de salvar."); return; }
   var dataVenda=$("fo-data").value||new Date().toISOString().slice(0,10);
   var obs=$("fo-obs").value.trim()||null;
   /* Formas de pagamento: pode ser uma só ou várias, cada uma com seu valor. */
@@ -1303,7 +1370,7 @@ window.salvarPedido = async function(id){
   closeSheet();
   if(pag==="recebido" && pagAntigo!=="recebido"){ refresh(); comemorarVendaPaga(pid, cliente, total); }
   else if(avisoObs||avisoForma){ toast("Venda salva e lançada no Financeiro. Para observações, forma de pagamento e pagamento dividido ficarem salvos na nuvem, rode os SQLs de ativação no topo da aba Vendas."); refresh(); }
-  else { toast("Venda salva — estoque e Financeiro atualizados."); refresh(); }
+  else { var cliSalva=cliById(cliente); toast("Venda salva"+(cliSalva? " para "+cliSalva.nome : "")+" — estoque e Financeiro atualizados."); refresh(); }
 };
 var SQL_FORMA = "alter table public.pedidos add column if not exists forma_pagamento text;";
 window.abrirSqlForma = function(){
