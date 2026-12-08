@@ -106,6 +106,17 @@ tr:last-child td{border-bottom:0}
 .pay-resumo{font-size:13.5px;margin:8px 0 0;padding:10px 12px;border-radius:10px;background:var(--paper-2);border:1px solid var(--line)}
 .pay-resumo.ok{background:#e3f0e0;border-color:#bcd8b8;color:#225c28}
 .pay-resumo.diff{background:#fdf0d3;border-color:#ecd9a0;color:#7a5510}
+/* forma de pagamento em destaque na lista de vendas */
+.pay-forma{display:inline-block;margin-top:5px;padding:4px 10px;border-radius:999px;background:var(--olive-soft);color:var(--olive-dark);font-weight:700;font-size:12.5px;border:1px solid #c9d2a3;white-space:nowrap}
+.pay-forma-list{display:flex;flex-direction:column;gap:4px;margin-top:5px;align-items:flex-start}
+.pay-forma-list .pay-forma{margin-top:0}
+/* painel de recebimentos por forma (Financeiro) */
+.formas-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.forma-card{background:var(--paper-2);border:1px solid var(--line);border-radius:12px;padding:14px}
+.forma-card small{display:block;color:var(--muted);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.forma-card strong{display:block;font-family:"Fraunces",serif;font-size:23px;line-height:1.15;margin:5px 0 2px}
+.forma-card p{margin:0;color:var(--muted);font-size:13px}
+@media(max-width:900px){.formas-grid{grid-template-columns:1fr 1fr}}
 .icon-btn{width:40px;height:44px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:18px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:86px;background:var(--olive-dark);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;z-index:99;display:none;max-width:92vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.25)}
 .toast.show{display:block}
@@ -307,6 +318,12 @@ footer.note{color:var(--muted);font-size:12.5px;text-align:center;padding:10px 2
         </div>
         <p class="hint" id="finPeriodoLabel" style="margin-top:0"></p>
         <div class="kpis" id="finKpis"></div>
+        <div class="card" style="margin-top:14px">
+          <h2>Recebimentos por forma de pagamento</h2>
+          <p class="hint">Quanto você já <strong>recebeu</strong> em cada forma — Dinheiro, Pix, Cartão de crédito e Cartão de débito — calculado automaticamente das vendas com pagamento <strong>recebido</strong> no período selecionado acima. Venda com pagamento dividido conta o valor de cada forma separadamente. Mude o período nos botões acima e este painel acompanha.</p>
+          <div id="finFormas"></div>
+          <div id="finFormasPend" style="margin-top:12px"></div>
+        </div>
         <div class="grid2">
           <div class="card"><h2>Receita por dia no período</h2><p class="hint">Receitas dos lançamentos, dia a dia. Barras vazias significam dias sem receita lançada.</p><div id="finDaily"></div></div>
           <div class="card"><h3>Faturamento × custos × lucro</h3><p class="hint">Lucro estimado = receitas confirmadas − despesas e investimento do período − custo dos produtos vendidos (custo direto + mão de obra dos pedidos confirmados/entregues).</p><div id="finChart2"></div>
@@ -528,20 +545,73 @@ function formaLabel(v){
    valor (ex.: R$ 25,00 em dinheiro + o restante no Pix). A lista fica em
    pedido.pagamentos ([{forma, valor}]); vendas antigas, com uma forma só em
    forma_pagamento, continuam valendo — viram uma lista de um item. */
+/* Recupera a forma gravada no campo Entrega. Enquanto as colunas
+   forma_pagamento/pagamentos não existem na nuvem, salvarPedido junta a
+   divisão no campo entrega como "Pagamento: Dinheiro R$ 25,00 + Pix R$ 34,90"
+   — sem ler isso de volta, a lista mostrava "forma não informada" mesmo com
+   a forma registrada. Esta leitura consolida as vendas já salvas. */
+function parseValorBR(s){ return Number(String(s||"").replace(/\./g,"").replace(",","."))||0; }
+function pagamentosDaEntrega(p){
+  var txt = String((p && p.entrega) || "");
+  if(txt.toLowerCase().indexOf("pagamento:")<0) txt = String((p && p.observacao) || "");
+  var idx = txt.toLowerCase().lastIndexOf("pagamento:");
+  if(idx<0) return [];
+  var resto = txt.slice(idx + "pagamento:".length).trim();
+  var out=[]; var re=/(Dinheiro|Pix|Cart[aã]o\s*[—-]?\s*cr[eé]dito|Cart[aã]o\s*[—-]?\s*d[eé]bito|Cart[aã]o|cr[eé]dito|d[eé]bito)\s*(?:R\$\s*([\d\.,]+))?/gi; var m;
+  while((m=re.exec(resto))!==null){
+    var rot=m[1].toLowerCase();
+    var forma = rot.indexOf("dinheiro")===0? "dinheiro" : rot.indexOf("pix")===0? "pix" : (rot.indexOf("cr")>-1? "cartao_credito" : (rot.indexOf("d")>-1 && rot.indexOf("dinheiro")!==0? "cartao_debito" : "cartao"));
+    if(rot==="crédito"||rot==="credito") forma="cartao_credito";
+    if(rot==="débito"||rot==="debito") forma="cartao_debito";
+    out.push({forma:forma, valor:(m[2]? parseValorBR(m[2]) : null)});
+  }
+  if(out.length===1 && out[0].valor==null) out[0].valor=Number(p.total||0);
+  return out;
+}
 function pagamentosDoPedido(p){
   if(!p) return [];
   if(Array.isArray(p.pagamentos) && p.pagamentos.length){
-    return p.pagamentos.filter(function(x){return x && x.forma}).map(function(x){ return {forma:String(x.forma), valor:(x.valor===""||x.valor==null? null : Number(x.valor))}; });
+    var a0=p.pagamentos.filter(function(x){return x && x.forma}).map(function(x){ return {forma:String(x.forma), valor:(x.valor===""||x.valor==null? null : Number(x.valor))}; });
+    if(a0.length) return a0;
   }
   if(typeof p.pagamentos==="string" && p.pagamentos.trim()){
     try{ var arr=JSON.parse(p.pagamentos); if(Array.isArray(arr) && arr.length) return arr.filter(function(x){return x && x.forma}).map(function(x){ return {forma:String(x.forma), valor:(x.valor===""||x.valor==null? null : Number(x.valor))}; }); }catch(e){}
   }
   if(p.forma_pagamento){
     var f=String(p.forma_pagamento).trim();
-    if(f.charAt(0)==="["){ try{ var a2=JSON.parse(f); if(Array.isArray(a2)) return a2.filter(function(x){return x && x.forma}).map(function(x){ return {forma:String(x.forma), valor:(x.valor===""||x.valor==null? null : Number(x.valor))}; }); }catch(e){} }
+    if(f.charAt(0)==="["){ try{ var a2=JSON.parse(f); if(Array.isArray(a2) && a2.length) return a2.filter(function(x){return x && x.forma}).map(function(x){ return {forma:String(x.forma), valor:(x.valor===""||x.valor==null? null : Number(x.valor))}; }); }catch(e){} }
     if(f.toLowerCase()!=="dividido" && f.toLowerCase()!=="misto") return [{forma:f, valor:Number(p.total||0)}];
+    /* "dividido" sem a lista salva: a divisão está no campo Entrega */
+    var daEntDividido=pagamentosDaEntrega(p); if(daEntDividido.length) return daEntDividido;
+    return [];
   }
-  return [];
+  return pagamentosDaEntrega(p);
+}
+/* Chave normalizada da forma, para somar recebimentos no Financeiro */
+function formaKey(f){
+  var s=String(f||"").toLowerCase();
+  if(!s) return "nao_informada";
+  if(s.indexOf("dinheiro")>-1) return "dinheiro";
+  if(s.indexOf("pix")>-1) return "pix";
+  if(s.indexOf("crédito")>-1||s.indexOf("credito")>-1) return "cartao_credito";
+  if(s.indexOf("débito")>-1||s.indexOf("debito")>-1) return "cartao_debito";
+  if(s.indexOf("cart")>-1) return "cartao";
+  return "outra";
+}
+var FORMAS_PAINEL=[["dinheiro","Dinheiro"],["pix","Pix"],["cartao_credito","Cartão — crédito"],["cartao_debito","Cartão — débito"],["cartao","Cartão (sem detalhe)"],["outra","Outra forma"],["nao_informada","Forma não informada"]];
+function somarPorForma(listaPedidos){
+  var tot={}, cnt={}; FORMAS_PAINEL.forEach(function(f){ tot[f[0]]=0; cnt[f[0]]=0; });
+  var totalGeral=0;
+  listaPedidos.forEach(function(p){
+    var pags=pagamentosDoPedido(p);
+    if(!pags.length){ tot.nao_informada+=Number(p.total||0); cnt.nao_informada+=1; totalGeral+=Number(p.total||0); return; }
+    pags.forEach(function(pg){
+      var k=formaKey(formaLabel(pg.forma)||pg.forma);
+      var v=(pg.valor==null? (pags.length===1? Number(p.total||0) : 0) : Number(pg.valor||0));
+      tot[k]+=v; cnt[k]+=1; totalGeral+=v;
+    });
+  });
+  return {tot:tot, cnt:cnt, total:totalGeral};
 }
 function formaResumo(p){
   var arr=pagamentosDoPedido(p);
@@ -630,8 +700,17 @@ function renderPedidos(){
     var c=cliById(p.cliente_id); var its=itensDoPedido(p.id);
     var desc= its.length? its.map(function(i){ var pr=prodById(i.produto_id); return (pr?pr.nome:"Produto")+" ×"+i.quantidade; }).join(", ") : "—";
     var posVenda = p.pagamento_status==="recebido" ? '<button class="btn btn-wa btn-sm" onclick="abrirPosVenda(\''+p.id+'\')">Pós-venda</button>' : "";
-    var formaTxt = formaResumo(p);
-    return '<tr><td data-l="Data">'+new Date(p.created_at).toLocaleDateString("pt-BR")+'</td><td data-l="Cliente"><strong>'+esc(c?c.nome:"—")+'</strong></td><td data-l="Itens">'+esc(desc)+'</td><td data-l="Status"><span class="badge b-'+esc(p.status)+'">'+esc(p.status)+'</span></td><td data-l="Pagamento"><span class="badge b-'+esc(p.pagamento_status)+'">'+esc(p.pagamento_status)+'</span>'+(formaTxt? '<br><span class="small" style="font-weight:700">'+esc(formaTxt)+'</span>' : '<br><span class="small muted">forma não informada</span>')+'</td><td data-l="Total" class="num"><strong>'+fmt(p.total)+'</strong></td><td><div style="display:flex;gap:6px;flex-wrap:wrap">'+posVenda+'<button class="btn btn-ghost btn-sm" onclick="togglePedidoDetalhe(\''+p.id+'\')">'+(pedidoAberto===p.id?"− Detalhes":"+ Detalhes")+'</button><button class="btn btn-olive btn-sm" onclick="editarPedido(\''+p.id+'\')">Editar / corrigir</button><button class="btn btn-danger btn-sm" onclick="excluirPedido(\''+p.id+'\')">Excluir</button></div></td></tr>';
+    var pagsLinha = pagamentosDoPedido(p);
+    var formaHtml;
+    if(pagsLinha.length>1){
+      formaHtml = '<div class="pay-forma-list">'+pagsLinha.map(function(x){ return '<span class="pay-forma">'+esc(formaLabel(x.forma))+(x.valor==null? "" : " · "+fmt(x.valor))+'</span>'; }).join("")+'</div>';
+    } else if(pagsLinha.length===1){
+      var mostraValor = pagsLinha[0].valor!=null && Math.abs(Number(pagsLinha[0].valor)-Number(p.total||0))>=0.005;
+      formaHtml = '<br><span class="pay-forma">'+esc(formaLabel(pagsLinha[0].forma))+(mostraValor? " · "+fmt(pagsLinha[0].valor) : "")+'</span>';
+    } else {
+      formaHtml = '<br><span class="small muted">forma não informada</span>';
+    }
+    return '<tr><td data-l="Data">'+new Date(p.created_at).toLocaleDateString("pt-BR")+'</td><td data-l="Cliente"><strong>'+esc(c?c.nome:"—")+'</strong></td><td data-l="Itens">'+esc(desc)+'</td><td data-l="Status"><span class="badge b-'+esc(p.status)+'">'+esc(p.status)+'</span></td><td data-l="Pagamento"><span class="badge b-'+esc(p.pagamento_status)+'">'+esc(p.pagamento_status)+'</span>'+formaHtml+'</td><td data-l="Total" class="num"><strong>'+fmt(p.total)+'</strong></td><td><div style="display:flex;gap:6px;flex-wrap:wrap">'+posVenda+'<button class="btn btn-ghost btn-sm" onclick="togglePedidoDetalhe(\''+p.id+'\')">'+(pedidoAberto===p.id?"− Detalhes":"+ Detalhes")+'</button><button class="btn btn-olive btn-sm" onclick="editarPedido(\''+p.id+'\')">Editar / corrigir</button><button class="btn btn-danger btn-sm" onclick="excluirPedido(\''+p.id+'\')">Excluir</button></div></td></tr>';
   }).join("");
   renderPedidoDetalhe();
 }
@@ -804,6 +883,27 @@ function renderFinanceiro(){
     +'<div class="kpi wine"><small>Vendas no período</small><strong>'+peds.length+'</strong><p>'+fmt(vendasTot)+' em pedidos · ticket médio '+fmt(ticket)+'</p></div>'
     +'<div class="kpi olive"><small>Lucro estimado</small><strong>'+fmt(lucro)+'</strong><p>Receita confirmada − despesas/investimento '+fmt(inv)+' − custo dos produtos vendidos '+fmt(cmv)+'</p></div>'
     +'<div class="kpi olive"><small>Balanço (confirmado)</small><strong>'+fmt(recC-inv)+'</strong><p>Sem CMV e sem projeções</p></div>';
+  /* Recebimentos por forma de pagamento — soma automática das vendas do
+     período: recebidas entram no painel principal; pendentes, à parte. */
+  var pedsRecebidos=peds.filter(function(p){return p.pagamento_status==="recebido"});
+  var pedsPendentes=peds.filter(function(p){return p.pagamento_status==="pendente"});
+  var somaRec=somarPorForma(pedsRecebidos);
+  var somaPend=somarPorForma(pedsPendentes);
+  var maxForma=Math.max.apply(null, FORMAS_PAINEL.map(function(f){return somaRec.tot[f[0]]}).concat([1]));
+  function pctForma(v){ return somaRec.total>0? (v/somaRec.total*100).toFixed(1).replace(".",",")+"%" : "—"; }
+  var principais=["dinheiro","pix","cartao_credito","cartao_debito"];
+  $("finFormas").innerHTML =
+    '<p style="margin:0 0 12px">Total recebido no período: <strong style="font-size:17px">'+fmt(somaRec.total)+'</strong> <span class="muted">em '+pedsRecebidos.length+' venda'+(pedsRecebidos.length===1?"":"s")+' recebida'+(pedsRecebidos.length===1?"":"s")+'</span></p>'
+    + '<div class="formas-grid">'
+    + principais.map(function(k){ var lb=FORMAS_PAINEL.find(function(f){return f[0]===k})[1];
+        return '<div class="forma-card"><small>'+lb+'</small><strong>'+fmt(somaRec.tot[k])+'</strong><p>'+pctForma(somaRec.tot[k])+' do recebido · '+somaRec.cnt[k]+' recebimento'+(somaRec.cnt[k]===1?"":"s")+'</p></div>'; }).join("")
+    + '</div>'
+    + FORMAS_PAINEL.map(function(f){ var v=somaRec.tot[f[0]];
+        return '<div class="bar-row"><span>'+f[1]+'</span><div class="bar-track"><div class="bar-fill'+(f[0]==="nao_informada"?" wine":" gold")+'" style="width:'+(v? Math.max(3,v/maxForma*100):0)+'%"></div></div><strong>'+(v?fmt(v):"—")+'</strong></div>'; }).join("")
+    + (somaRec.tot.nao_informada>0? '<p class="small muted" style="margin:8px 0 0">Há '+fmt(somaRec.tot.nao_informada)+' recebido sem forma registrada — abra a venda em <strong>Editar / corrigir</strong> na aba Vendas e escolha a forma para ela entrar na conta certa aqui.</p>' : "");
+  $("finFormasPend").innerHTML = somaPend.total>0
+    ? '<p class="small" style="margin:0"><strong>A receber por forma:</strong> '+FORMAS_PAINEL.filter(function(f){return somaPend.tot[f[0]]>0}).map(function(f){ return f[1]+" "+fmt(somaPend.tot[f[0]]); }).join(" · ")+' <span class="muted">(vendas pendentes do período — entram no painel acima quando forem marcadas como recebidas)</span></p>'
+    : '<p class="small muted" style="margin:0">Nenhuma venda pendente no período.</p>';
   /* receita por dia */
   var porDia={};
   lanc.filter(function(l){return l.tipo==="receita"}).forEach(function(l){ var k=String(l.data).slice(0,10); porDia[k]=(porDia[k]||0)+Number(l.valor); });
