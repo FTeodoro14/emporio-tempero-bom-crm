@@ -101,6 +101,11 @@ tr:last-child td{border-bottom:0}
 .item-row select,.item-row input{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px;background:#fff;width:100%}
 .item-row.avulsa{grid-template-columns:1fr 96px 62px 36px;background:#fdf6dd;border:1px dashed var(--gold);border-radius:10px;padding:6px}
 .item-row.avulsa input{min-height:44px}
+.pay-row{display:grid;grid-template-columns:1fr 118px 36px;gap:8px;margin:8px 0;align-items:center}
+.pay-row select,.pay-row input{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px;background:#fff;width:100%}
+.pay-resumo{font-size:13.5px;margin:8px 0 0;padding:10px 12px;border-radius:10px;background:var(--paper-2);border:1px solid var(--line)}
+.pay-resumo.ok{background:#e3f0e0;border-color:#bcd8b8;color:#225c28}
+.pay-resumo.diff{background:#fdf0d3;border-color:#ecd9a0;color:#7a5510}
 .icon-btn{width:40px;height:44px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:18px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:86px;background:var(--olive-dark);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;z-index:99;display:none;max-width:92vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.25)}
 .toast.show{display:block}
@@ -256,8 +261,8 @@ footer.note{color:var(--muted);font-size:12.5px;text-align:center;padding:10px 2
         <p class="hint" style="margin:-4px 0 12px"><strong>Item avulso:</strong> vendeu algo fora do catálogo ou com preço diferente (desconto, produto montado na hora)? Toque em <strong>+ Venda com item avulso</strong> — você digita o nome e o preço na hora. A venda entra nesta aba e no Financeiro normalmente; só <strong>não mexe no estoque</strong>.</p>
         <div class="card">
           <h2>Pedidos e vendas</h2>
-          <p class="hint">Gestão de estoque ativa: <strong>toda venda salva baixa os itens do estoque na hora</strong>, em qualquer status — só a venda <strong>cancelada</strong> não baixa. Cancelar ou excluir uma venda devolve os itens ao estoque. E vender <strong>nunca reduz o valor investido</strong>: ele só sobe, com as compras lançadas nos fornecedores. Você pode corrigir qualquer pedido pelo botão Editar — data, itens, status, pagamento, <strong>forma de pagamento (Dinheiro, Pix, Cartão de crédito ou Cartão de débito)</strong> e observações. A forma de pagamento aparece na lista de vendas, no detalhe da venda e no histórico do Financeiro. <strong>Toda venda salva entra sozinha no Financeiro:</strong> pagamento <strong>recebido</strong> vira receita <strong>confirmada</strong>; pagamento pendente fica como receita <strong>a receber</strong>. Corrigir ou excluir a venda atualiza o lançamento junto — sem digitar duas vezes. Ao salvar uma venda como <strong>paga (recebido)</strong>, o CRM comemora e oferece o botão <strong>Pós-venda</strong>, que abre o WhatsApp do cliente já com a mensagem de agradecimento pronta. Vendeu algo fora do catálogo ou com preço diferente (desconto, produto montado na hora)? Dentro da venda, use <strong>+ Item avulso (nome e preço livres)</strong>: você digita o nome e o preço na hora — entra no total e no Financeiro, sem mexer no estoque.</p>
-          <p style="margin:0 0 4px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="abrirSqlObs()">Ativar observações das vendas na nuvem (SQL)</button><button class="btn btn-ghost btn-sm" onclick="abrirSqlForma()">Ativar forma de pagamento na nuvem (SQL)</button></p>
+          <p class="hint">Gestão de estoque ativa: <strong>toda venda salva baixa os itens do estoque na hora</strong>, em qualquer status — só a venda <strong>cancelada</strong> não baixa. Cancelar ou excluir uma venda devolve os itens ao estoque. E vender <strong>nunca reduz o valor investido</strong>: ele só sobe, com as compras lançadas nos fornecedores. Você pode corrigir qualquer pedido pelo botão Editar — data, itens, status, pagamento, <strong>forma(s) de pagamento (Dinheiro, Pix, Cartão de crédito ou Cartão de débito)</strong> e observações. O pagamento pode ser <strong>dividido em mais de uma forma</strong>: dentro da venda, use <strong>+ Outra forma de pagamento</strong> e informe o valor de cada uma — por exemplo, R$ 25,00 em dinheiro e o restante no Pix. A divisão aparece na lista de vendas, no detalhe da venda e no histórico do Financeiro. <strong>Toda venda salva entra sozinha no Financeiro:</strong> pagamento <strong>recebido</strong> vira receita <strong>confirmada</strong>; pagamento pendente fica como receita <strong>a receber</strong>. Corrigir ou excluir a venda atualiza o lançamento junto — sem digitar duas vezes. Ao salvar uma venda como <strong>paga (recebido)</strong>, o CRM comemora e oferece o botão <strong>Pós-venda</strong>, que abre o WhatsApp do cliente já com a mensagem de agradecimento pronta. Vendeu algo fora do catálogo ou com preço diferente (desconto, produto montado na hora)? Dentro da venda, use <strong>+ Item avulso (nome e preço livres)</strong>: você digita o nome e o preço na hora — entra no total e no Financeiro, sem mexer no estoque.</p>
+          <p style="margin:0 0 4px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="abrirSqlObs()">Ativar observações das vendas na nuvem (SQL)</button><button class="btn btn-ghost btn-sm" onclick="abrirSqlForma()">Ativar forma de pagamento na nuvem (SQL)</button><button class="btn btn-ghost btn-sm" onclick="abrirSqlPagamentos()">Ativar pagamento dividido na nuvem (SQL)</button></p>
           <div class="table-wrap"><table><thead><tr><th>Data</th><th>Cliente</th><th>Itens</th><th>Status</th><th>Pagamento</th><th class="num">Total</th><th></th></tr></thead><tbody id="pedidosBody"></tbody></table></div>
           <p class="hint" id="pedidosVazio" style="display:none">Nenhuma venda registrada ainda. Use <strong>+ Nova venda / pedido</strong>: ela baixa o estoque na hora e entra no Financeiro ao mesmo tempo.</p>
         </div>
@@ -516,7 +521,41 @@ function formaLabel(v){
   if(s==="cartao_credito"||s==="cartao credito"||s==="credito"||s==="crédito") return "Cartão — crédito";
   if(s==="cartao_debito"||s==="cartao debito"||s==="debito"||s==="débito") return "Cartão — débito";
   if(s==="cartao"||s==="cartão") return "Cartão";
+  if(s==="dividido"||s==="misto") return "Pagamento dividido";
   return String(v);
+}
+/* Pagamento dividido: uma venda pode ter várias formas, cada uma com seu
+   valor (ex.: R$ 25,00 em dinheiro + o restante no Pix). A lista fica em
+   pedido.pagamentos ([{forma, valor}]); vendas antigas, com uma forma só em
+   forma_pagamento, continuam valendo — viram uma lista de um item. */
+function pagamentosDoPedido(p){
+  if(!p) return [];
+  if(Array.isArray(p.pagamentos) && p.pagamentos.length){
+    return p.pagamentos.filter(function(x){return x && x.forma}).map(function(x){ return {forma:String(x.forma), valor:(x.valor===""||x.valor==null? null : Number(x.valor))}; });
+  }
+  if(typeof p.pagamentos==="string" && p.pagamentos.trim()){
+    try{ var arr=JSON.parse(p.pagamentos); if(Array.isArray(arr) && arr.length) return arr.filter(function(x){return x && x.forma}).map(function(x){ return {forma:String(x.forma), valor:(x.valor===""||x.valor==null? null : Number(x.valor))}; }); }catch(e){}
+  }
+  if(p.forma_pagamento){
+    var f=String(p.forma_pagamento).trim();
+    if(f.charAt(0)==="["){ try{ var a2=JSON.parse(f); if(Array.isArray(a2)) return a2.filter(function(x){return x && x.forma}).map(function(x){ return {forma:String(x.forma), valor:(x.valor===""||x.valor==null? null : Number(x.valor))}; }); }catch(e){} }
+    if(f.toLowerCase()!=="dividido" && f.toLowerCase()!=="misto") return [{forma:f, valor:Number(p.total||0)}];
+  }
+  return [];
+}
+function formaResumo(p){
+  var arr=pagamentosDoPedido(p);
+  if(!arr.length) return formaLabel(p? p.forma_pagamento : "");
+  if(arr.length===1){
+    if(arr[0].valor==null || Math.abs(Number(arr[0].valor)-Number(p.total||0))<0.005) return formaLabel(arr[0].forma);
+    return formaLabel(arr[0].forma)+" "+fmt(arr[0].valor);
+  }
+  return arr.map(function(x){ return formaLabel(x.forma)+(x.valor==null? "" : " "+fmt(x.valor)); }).join(" + ");
+}
+function formaBusca(p){
+  var arr=pagamentosDoPedido(p);
+  var partes=arr.map(function(x){ return formaLabel(x.forma)+" "+(x.forma||""); });
+  return (formaResumo(p)+" "+partes.join(" ")+" "+(p.forma_pagamento||"")).trim();
 }
 /* Convergência venda ↔ financeiro: cada venda tem NO MÁXIMO um lançamento de
    receita, ligado por referencia "pedido:<id>". Salvar, corrigir ou excluir a
@@ -585,13 +624,13 @@ var pedidoAberto=null;
 window.togglePedidoDetalhe=function(id){ pedidoAberto = pedidoAberto===id? null:id; renderPedidos(); };
 function renderPedidos(){
   var q=($("qVendas").value||"").toLowerCase();
-  var rows=S.pedidos.filter(function(p){ var c=cliById(p.cliente_id); return !q || ((c?c.nome:"")+" "+p.status+" "+(p.pagamento_status||"")+" "+formaLabel(p.forma_pagamento)+" "+(p.forma_pagamento||"")).toLowerCase().indexOf(q)>-1; });
+  var rows=S.pedidos.filter(function(p){ var c=cliById(p.cliente_id); return !q || ((c?c.nome:"")+" "+p.status+" "+(p.pagamento_status||"")+" "+formaBusca(p)).toLowerCase().indexOf(q)>-1; });
   $("pedidosVazio").style.display = rows.length? "none":"block";
   $("pedidosBody").innerHTML = rows.map(function(p){
     var c=cliById(p.cliente_id); var its=itensDoPedido(p.id);
     var desc= its.length? its.map(function(i){ var pr=prodById(i.produto_id); return (pr?pr.nome:"Produto")+" ×"+i.quantidade; }).join(", ") : "—";
     var posVenda = p.pagamento_status==="recebido" ? '<button class="btn btn-wa btn-sm" onclick="abrirPosVenda(\''+p.id+'\')">Pós-venda</button>' : "";
-    var formaTxt = formaLabel(p.forma_pagamento);
+    var formaTxt = formaResumo(p);
     return '<tr><td data-l="Data">'+new Date(p.created_at).toLocaleDateString("pt-BR")+'</td><td data-l="Cliente"><strong>'+esc(c?c.nome:"—")+'</strong></td><td data-l="Itens">'+esc(desc)+'</td><td data-l="Status"><span class="badge b-'+esc(p.status)+'">'+esc(p.status)+'</span></td><td data-l="Pagamento"><span class="badge b-'+esc(p.pagamento_status)+'">'+esc(p.pagamento_status)+'</span>'+(formaTxt? '<br><span class="small" style="font-weight:700">'+esc(formaTxt)+'</span>' : '<br><span class="small muted">forma não informada</span>')+'</td><td data-l="Total" class="num"><strong>'+fmt(p.total)+'</strong></td><td><div style="display:flex;gap:6px;flex-wrap:wrap">'+posVenda+'<button class="btn btn-ghost btn-sm" onclick="togglePedidoDetalhe(\''+p.id+'\')">'+(pedidoAberto===p.id?"− Detalhes":"+ Detalhes")+'</button><button class="btn btn-olive btn-sm" onclick="editarPedido(\''+p.id+'\')">Editar / corrigir</button><button class="btn btn-danger btn-sm" onclick="excluirPedido(\''+p.id+'\')">Excluir</button></div></td></tr>';
   }).join("");
   renderPedidoDetalhe();
@@ -611,10 +650,13 @@ function renderPedidoDetalhe(){
     : lanc? (lanc.status==="confirmado"? "receita CONFIRMADA no Financeiro ("+fmt(lanc.valor)+")" : "receita A RECEBER no Financeiro ("+fmt(lanc.valor)+")")
     : "ainda não lançada — abra em Editar e salve de novo para lançar automaticamente";
   var obsTxt = p.observacao || p.entrega || "";
-  var formaDet = formaLabel(p.forma_pagamento);
+  var formaDet = formaResumo(p);
+  var pagsDet = pagamentosDoPedido(p);
+  var pagsHtml = pagsDet.length>1 ? '<ul class="list" style="margin-top:8px"><li><span><strong>Pagamento dividido</strong></span><span></span></li>'+pagsDet.map(function(x){ return '<li><span>'+esc(formaLabel(x.forma))+'</span><strong>'+(x.valor==null? "—" : fmt(x.valor))+'</strong></li>'; }).join("")+'</ul>' : "";
   box.innerHTML = '<div class="card" style="margin-top:14px"><h3>Detalhe da venda — '+esc(c?c.nome:"—")+'</h3>'
   + '<p class="hint">'+new Date(p.created_at).toLocaleDateString("pt-BR")+' · status <strong>'+esc(p.status)+'</strong> · pagamento <strong>'+esc(p.pagamento_status)+'</strong>'+(formaDet? ' · forma de pagamento <strong>'+esc(formaDet)+'</strong>' : ' · forma de pagamento <strong>não informada</strong>')+' · Financeiro: <strong>'+esc(finTxt)+'</strong></p>'
   + '<ul class="list">'+linhas+'</ul>'
+  + pagsHtml
   + '<ul class="list" style="margin-top:8px"><li><span>Total da venda</span><strong>'+fmt(p.total)+'</strong></li><li><span>Custo dos produtos (direto + mão de obra)</span><strong>'+fmt(custo)+'</strong></li><li><span>Lucro da venda</span><strong>'+fmt(Number(p.total)-custo)+'</strong></li></ul>'
   + (obsTxt? '<p style="margin:10px 0 0"><strong>Observações:</strong> '+esc(obsTxt)+'</p>' : '<p class="muted" style="margin:10px 0 0">Sem observações nesta venda — use <strong>Editar / corrigir</strong> para adicionar.</p>')
   + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px"><button class="btn btn-olive btn-sm" onclick="editarPedido(\''+p.id+'\')">Editar / corrigir</button>'+(p.pagamento_status==="recebido"? '<button class="btn btn-wa btn-sm" onclick="abrirPosVenda(\''+p.id+'\')">Pós-venda</button>':"")+'<button class="btn btn-ghost btn-sm" onclick="togglePedidoDetalhe(\''+p.id+'\')">Fechar detalhe</button></div></div>';
@@ -794,7 +836,7 @@ function renderFinanceiro(){
     var lp=lancDoPedido(p.id);
     var fin = lp? (lp.status==="confirmado"? "Financeiro: confirmado" : "Financeiro: a receber") : "Financeiro: não lançado";
     var obs = p.observacao || p.entrega || "";
-    var formaHist = formaLabel(p.forma_pagamento);
+    var formaHist = formaResumo(p);
     return '<li><span><strong>'+esc(c?c.nome:"—")+'</strong> — '+new Date(p.created_at).toLocaleDateString("pt-BR")+'<br><span class="small muted">'+esc(det)+'</span><br><span class="small muted">'+esc(p.status)+' · pagamento '+esc(p.pagamento_status)+(formaHist? ' · '+esc(formaHist) : '')+' · '+fin+(obs? ' · Obs.: '+esc(obs):"")+'</span></span><strong>'+fmt(p.total)+'</strong></li>';
   }).join("")+'</ul>' : '<p class="muted">Nenhuma venda no período. Registre na aba Vendas — ela aparece aqui e no faturamento na mesma hora.</p>';
 }
@@ -942,7 +984,41 @@ window.draftItem=function(i,k,v){ pedidoItensDraft[i][k]= k==="quantidade"? Math
 window.draftAvulso=function(i,k,v){ if(k==="nome"){ pedidoItensDraft[i].nome=v; } else if(k==="preco"){ pedidoItensDraft[i].preco= v===""? "" : Number(v); } else { pedidoItensDraft[i].quantidade=Math.max(1,parseInt(v||"1",10)); } refreshPedidoTotal(); };
 window.removeDraftItem=function(i){ pedidoItensDraft.splice(i,1); $("draftItens").innerHTML=itensHtml(); refreshPedidoTotal(); };
 function draftTotal(){ return pedidoItensDraft.reduce(function(a,it){ if(it.avulso) return a + Number(it.preco||0)*Number(it.quantidade||1); var p=prodById(it.produto_id); return a+(p?Number(p.preco)*it.quantidade:0); },0); }
-function refreshPedidoTotal(){ var el=$("draftTotal"); if(el) el.textContent=fmt(draftTotal()); }
+function refreshPedidoTotal(){ var el=$("draftTotal"); if(el) el.textContent=fmt(draftTotal()); refreshPagResumo(); }
+
+/* Pagamento dividido no formulário da venda: lista de formas, cada uma com
+   o valor pago nela (ex.: Dinheiro R$ 25,00 + Pix com o restante). */
+var pedidoPagamentosDraft=[];
+var FORMAS_PAG=[["dinheiro","Dinheiro"],["pix","Pix"],["cartao_credito","Cartão — crédito"],["cartao_debito","Cartão — débito"]];
+function pagamentosHtml(){
+  if(!pedidoPagamentosDraft.length) pedidoPagamentosDraft=[{forma:"",valor:""}];
+  return pedidoPagamentosDraft.map(function(pg,idx){
+    return '<div class="pay-row"><select onchange="draftPagamento('+idx+',\'forma\',this.value)" aria-label="Forma de pagamento '+(idx+1)+'"><option value="">— Escolher forma —</option>'+FORMAS_PAG.map(function(f){return '<option value="'+f[0]+'" '+(pg.forma===f[0]?"selected":"")+'>'+f[1]+'</option>'}).join("")+'</select><input type="number" min="0" step="0.01" placeholder="Valor R$" value="'+(pg.valor===""||pg.valor==null?"":pg.valor)+'" oninput="draftPagamento('+idx+',\'valor\',this.value)" aria-label="Valor pago nesta forma"><button class="icon-btn" type="button" onclick="removeDraftPagamento('+idx+')" aria-label="Remover esta forma de pagamento">×</button></div>';
+  }).join("");
+}
+window.draftPagamento=function(i,k,v){ if(k==="forma"){ pedidoPagamentosDraft[i].forma=v; } else { pedidoPagamentosDraft[i].valor= v===""? "" : Number(v); } refreshPagResumo(); };
+window.removeDraftPagamento=function(i){ pedidoPagamentosDraft.splice(i,1); if(!pedidoPagamentosDraft.length) pedidoPagamentosDraft=[{forma:"",valor:""}]; var b=$("draftPagamentos"); if(b) b.innerHTML=pagamentosHtml(); refreshPagResumo(); };
+window.addDraftPagamento=function(){
+  var soma=pagamentosDraftSoma(); var rest=draftTotal()-soma;
+  pedidoPagamentosDraft.push({forma:"",valor:(rest>0.004? Number(rest.toFixed(2)) : "")});
+  var b=$("draftPagamentos"); if(b) b.innerHTML=pagamentosHtml(); refreshPagResumo();
+  var sels=$("draftPagamentos")? $("draftPagamentos").querySelectorAll("select") : []; if(sels.length) sels[sels.length-1].focus();
+};
+function pagamentosDraftSoma(){ return pedidoPagamentosDraft.reduce(function(a,pg){ return a + (pg.forma? Number(pg.valor||0) : 0); },0); }
+function pagamentosDraftValidos(){
+  return pedidoPagamentosDraft.filter(function(pg){return pg.forma}).map(function(pg){ return {forma:pg.forma, valor:(pg.valor===""||pg.valor==null? null : Number(pg.valor))}; });
+}
+function refreshPagResumo(){
+  var el=$("pagResumo"); if(!el) return;
+  var total=draftTotal(), validos=pagamentosDraftValidos();
+  if(!validos.length){ el.className="pay-resumo"; el.innerHTML="Nenhuma forma informada — a venda fica como <strong>forma não informada</strong>. Escolha a forma e, se quiser, o valor; com uma forma só e valor vazio, vale o total da venda."; return; }
+  var soma=pagamentosDraftSoma(), dif=total-soma;
+  var linhas=validos.map(function(pg){ return esc(formaLabel(pg.forma))+(pg.valor==null? "" : " "+fmt(pg.valor)); }).join(" + ");
+  if(validos.length===1 && validos[0].valor==null){ el.className="pay-resumo ok"; el.innerHTML="<strong>"+esc(linhas)+"</strong> — vale o total da venda, "+fmt(total)+". Para dividir, toque em <strong>+ Outra forma</strong> e informe o valor de cada uma."; return; }
+  if(Math.abs(dif)<0.005){ el.className="pay-resumo ok"; el.innerHTML="<strong>"+esc(linhas)+"</strong><br>Soma das formas: <strong>"+fmt(soma)+"</strong> — bate com o total da venda."; }
+  else if(dif>0){ el.className="pay-resumo diff"; el.innerHTML="<strong>"+esc(linhas)+"</strong><br>Soma das formas: <strong>"+fmt(soma)+"</strong> de "+fmt(total)+" — ainda faltam <strong>"+fmt(dif)+"</strong>. Toque em <strong>+ Outra forma</strong> para lançar o restante."; }
+  else { el.className="pay-resumo diff"; el.innerHTML="<strong>"+esc(linhas)+"</strong><br>Soma das formas: <strong>"+fmt(soma)+"</strong> — passou <strong>"+fmt(-dif)+"</strong> do total da venda ("+fmt(total)+"). Corrija um dos valores."; }
+}
 window.addDraftItem=function(){ var cat=produtosCatalogo(); if(!cat.length){toast("Cadastre um produto primeiro.");return;} pedidoItensDraft.push({produto_id:cat[0].id,quantidade:1}); $("draftItens").innerHTML=itensHtml(); refreshPedidoTotal(); };
 window.addDraftAvulso=function(){ pedidoItensDraft.push({avulso:true,nome:"",preco:"",quantidade:1}); $("draftItens").innerHTML=itensHtml(); refreshPedidoTotal(); var nomes=$("draftItens").querySelectorAll(".item-row.avulsa input[type=text]"); if(nomes.length) nomes[nomes.length-1].focus(); };
 
@@ -1032,6 +1108,8 @@ function comemorarVendaPaga(pedidoId, clienteId, total){
 window.editarPedido = function(id){
   var p = id? S.pedidos.find(function(x){return x.id===id}) : null;
   pedidoItensDraft = p? itensDoPedido(id).map(function(i){ var pr=prodById(i.produto_id); if(ehAvulsoProd(pr)) return {avulso:true,nome:pr.nome,preco:Number(i.preco_unit),quantidade:i.quantidade}; return {produto_id:i.produto_id,quantidade:i.quantidade}; }) : (produtosCatalogo().length? [{produto_id:produtosCatalogo()[0].id,quantidade:1}] : []);
+  var pagsExist = p? pagamentosDoPedido(p) : [];
+  pedidoPagamentosDraft = pagsExist.length? pagsExist.map(function(x){ return {forma:x.forma, valor:(x.valor==null? "" : x.valor)}; }) : [{forma:"",valor:""}];
   openSheet('<h2>'+(p?"Corrigir pedido":"Nova venda / pedido")+'</h2><p class="hint muted">Salvar a venda já baixa os itens do estoque — em qualquer status. Só o status <strong>cancelado</strong> devolve os itens (e não baixa nada). Cliente novo? Cadastre aqui mesmo, sem sair da venda.</p>'
   + field("Cliente",'<select id="fo-cliente">'+S.clientes.map(function(c){return '<option value="'+c.id+'" '+(p&&p.cliente_id===c.id?"selected":"")+'>'+esc(c.nome)+'</option>'}).join("")+'</select>')
   + '<div style="margin:-4px 0 6px"><button class="btn btn-ghost btn-sm" type="button" onclick="toggleNovoClienteRapido()">+ Novo cliente (sem sair da venda)</button></div>'
@@ -1042,12 +1120,14 @@ window.editarPedido = function(id){
   + '<p class="small muted" style="margin:8px 0 0">O WhatsApp é o número que recebe a mensagem de pós-venda quando a venda for marcada como paga.</p></div>'
   + '<div class="field"><label>Itens</label><div id="draftItens">'+itensHtml()+'</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" type="button" onclick="addDraftItem()">+ Item do catálogo</button><button class="btn btn-olive" type="button" onclick="addDraftAvulso()">+ Item avulso — digitar nome e preço</button></div><p class="small muted" style="margin:8px 0 0">Item avulso: para vender algo que não está no catálogo ou com preço diferente do catálogo (desconto, produto montado na hora). Digite o nome, o preço e a quantidade — ele entra no total da venda e no Financeiro, sem mexer no estoque.</p></div>'
   + '<div class="frow">'+field("Data da venda",'<input id="fo-data" type="date" value="'+(p? String(p.created_at).slice(0,10) : new Date().toISOString().slice(0,10))+'">')+field("Status do pedido",'<select id="fo-status"><option value="interesse">Interesse</option><option value="orcamento">Orçamento</option><option value="reservado">Reservado</option><option value="confirmado">Confirmado</option><option value="entregue">Entregue</option><option value="cancelado">Cancelado</option></select>')+'</div>'
-  + '<div class="frow">'+field("Pagamento",'<select id="fo-pag"><option value="pendente">Pendente</option><option value="recebido">Recebido</option><option value="estornado">Estornado</option></select>')+field("Forma de pagamento",'<select id="fo-forma"><option value="">— Não informado —</option><option value="dinheiro">Dinheiro</option><option value="pix">Pix</option><option value="cartao_credito">Cartão — crédito</option><option value="cartao_debito">Cartão — débito</option></select>')+'</div>'
+  + field("Pagamento",'<select id="fo-pag"><option value="pendente">Pendente</option><option value="recebido">Recebido</option><option value="estornado">Estornado</option></select>')
+  + '<div class="field"><label>Forma(s) de pagamento — pode dividir em mais de uma</label><div id="draftPagamentos">'+pagamentosHtml()+'</div><button class="btn btn-olive btn-sm" type="button" onclick="addDraftPagamento()">+ Outra forma de pagamento</button><p class="small muted" style="margin:8px 0 0">Exemplo: o cliente pagou <strong>R$ 25,00 em dinheiro</strong> e o restante no <strong>Pix</strong> — lance a primeira forma com o valor dela e toque em <strong>+ Outra forma</strong>: o valor que falta já vem preenchido para a segunda.</p><div class="pay-resumo" id="pagResumo"></div></div>'
   + field("Entrega",'<input id="fo-entrega" value="'+esc(p?p.entrega||"":"")+'" placeholder="Ex.: entregar no bloco, feira 08/12">')
   + field("Observações da venda",'<textarea id="fo-obs" placeholder="Ex.: cliente pediu para separar 2 un para a vizinha; pagou metade no Pix">'+esc(p?p.observacao||"":"")+'</textarea>')
   + '<p style="font-size:18px">Total: <strong id="draftTotal">'+fmt(draftTotal())+'</strong></p>'
   + '<div style="display:flex;gap:8px"><button class="btn btn-primary" style="flex:1" onclick="salvarPedido(\''+(id||"")+'\')">Salvar pedido</button><button class="btn btn-ghost" onclick="closeSheet()">Cancelar</button></div>');
-  if(p){ $("fo-status").value=p.status; $("fo-pag").value=p.pagamento_status; var ff=$("fo-forma"); if(ff) ff.value=p.forma_pagamento||""; }
+  if(p){ $("fo-status").value=p.status; $("fo-pag").value=p.pagamento_status; }
+  refreshPagResumo();
 };
 /* Gestão de estoque: TODA venda salva baixa o estoque na hora — não precisa
    esperar confirmar ou entregar. Só não baixa a venda cancelada; cancelar (ou
@@ -1066,28 +1146,38 @@ window.salvarPedido = async function(id){
   if(!cliente){toast("Cadastre um cliente primeiro.");return;}
   var dataVenda=$("fo-data").value||new Date().toISOString().slice(0,10);
   var obs=$("fo-obs").value.trim()||null;
-  var formaEl=$("fo-forma"); var forma= formaEl? (formaEl.value||"") : ""; var formaVal= forma? forma : null;
+  /* Formas de pagamento: pode ser uma só ou várias, cada uma com seu valor. */
+  var pagsValidos=pagamentosDraftValidos();
+  if(pagsValidos.length>1){
+    for(var pi=0; pi<pagsValidos.length; pi++){ if(!(Number(pagsValidos[pi].valor)>0)){ toast("Pagamento dividido: informe o valor de cada forma (ex.: Dinheiro R$ 25,00 e o restante no Pix)."); return; } }
+  }
+  if(pagsValidos.length===1 && (pagsValidos[0].valor==null || !(Number(pagsValidos[0].valor)>0))) pagsValidos[0].valor=total;
+  var somaPags=pagsValidos.reduce(function(a,x){return a+Number(x.valor||0)},0);
+  if(pagsValidos.length && pag==="recebido" && Math.abs(somaPags-total)>0.005){ toast("A soma das formas ("+fmt(somaPags)+") precisa bater com o total da venda ("+fmt(total)+") quando o pagamento está como recebido. Ajuste os valores ou adicione a forma que falta."); return; }
+  var pagsSalvar = pagsValidos.length? pagsValidos : null;
+  var formaVal = !pagsValidos.length? null : (pagsValidos.length===1? pagsValidos[0].forma : "dividido");
+  var pagsResumoTxt = pagsValidos.length? pagsValidos.map(function(x){ return formaLabel(x.forma)+" "+fmt(x.valor); }).join(" + ") : "";
   var antigos = id? itensDoPedido(id).slice() : []; var pedAntigo = id? S.pedidos.find(function(x){return x.id===id}) : null; var statusAntigo = pedAntigo? pedAntigo.status : null;
   var pagAntigo = pedAntigo? pedAntigo.pagamento_status : null;
   var pid=id, avisoObs=false, avisoForma=false;
-  var payload={cliente_id:cliente,status:status,pagamento_status:pag,forma_pagamento:formaVal,total:total,entrega:$("fo-entrega").value.trim()||null,observacao:obs,created_at:dataVenda+"T12:00:00"};
+  var payload={cliente_id:cliente,status:status,pagamento_status:pag,forma_pagamento:formaVal,pagamentos:pagsSalvar,total:total,entrega:$("fo-entrega").value.trim()||null,observacao:obs,created_at:dataVenda+"T12:00:00"};
   try{
     if(id){ await dbUpdate("pedidos",id,payload); await dbDeleteWhere("pedido_itens","pedido_id",id); }
     else { var rec=await dbInsert("pedidos",payload); pid=rec.id; }
   }catch(e){
-    /* Banco ainda sem as colunas observacao e/ou forma_pagamento: salva sem
-       elas, juntando as informações no campo entrega, e avisa do SQL. */
-    var semCols=Object.assign({},payload); delete semCols.observacao; delete semCols.forma_pagamento;
+    /* Banco ainda sem as colunas observacao, forma_pagamento e/ou pagamentos:
+       salva sem elas, juntando as informações no campo entrega, e avisa do SQL. */
+    var semCols=Object.assign({},payload); delete semCols.observacao; delete semCols.forma_pagamento; delete semCols.pagamentos;
     var extras=[];
     if(obs) extras.push("Obs: "+obs);
-    if(formaVal) extras.push("Pagamento: "+formaLabel(formaVal));
+    if(pagsResumoTxt) extras.push("Pagamento: "+pagsResumoTxt);
     if(extras.length) semCols.entrega=((semCols.entrega? semCols.entrega+" · ":"")+extras.join(" · "));
     try{
       if(id){ await dbUpdate("pedidos",id,semCols); await dbDeleteWhere("pedido_itens","pedido_id",id); }
       else { var rec2=await dbInsert("pedidos",semCols); pid=rec2.id; }
-      avisoObs=!!obs; avisoForma=!!formaVal;
-      /* No modo local, mantém a forma no estado para a tela mostrar na hora */
-      if(!online){ var pl=S.pedidos.find(function(x){return x.id===pid}); if(pl) pl.forma_pagamento=formaVal; }
+      avisoObs=!!obs; avisoForma=!!pagsValidos.length;
+      /* No modo local, mantém as formas no estado para a tela mostrar na hora */
+      if(!online){ var pl=S.pedidos.find(function(x){return x.id===pid}); if(pl){ pl.forma_pagamento=formaVal; pl.pagamentos=pagsSalvar; } }
     }catch(e2){ toast("Erro: "+e2.message); return; }
   }
   /* Item avulso vira um produto próprio (SKU AVULSO) só para a venda guardar o
@@ -1112,7 +1202,7 @@ window.salvarPedido = async function(id){
   }catch(e){ toast("Erro: "+e.message); return; }
   closeSheet();
   if(pag==="recebido" && pagAntigo!=="recebido"){ refresh(); comemorarVendaPaga(pid, cliente, total); }
-  else if(avisoObs||avisoForma){ toast("Venda salva e lançada no Financeiro. Para observações e forma de pagamento ficarem salvas na nuvem, rode os SQLs de ativação no topo da aba Vendas."); refresh(); }
+  else if(avisoObs||avisoForma){ toast("Venda salva e lançada no Financeiro. Para observações, forma de pagamento e pagamento dividido ficarem salvos na nuvem, rode os SQLs de ativação no topo da aba Vendas."); refresh(); }
   else { toast("Venda salva — estoque e Financeiro atualizados."); refresh(); }
 };
 var SQL_FORMA = "alter table public.pedidos add column if not exists forma_pagamento text;";
@@ -1126,6 +1216,19 @@ window.copiarSqlForma = function(){
   var t=$("sqlFormaText"); t.focus(); t.select();
   function ok(){ toast("SQL copiado — cole no SQL Editor do Supabase e clique em Run."); }
   if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(SQL_FORMA).then(ok,function(){ document.execCommand("copy"); ok(); }); }
+  else { document.execCommand("copy"); ok(); }
+};
+var SQL_PAGAMENTOS = "alter table public.pedidos add column if not exists pagamentos jsonb;";
+window.abrirSqlPagamentos = function(){
+  openSheet('<h2>Pagamento dividido na nuvem</h2><p class="hint muted">O <strong>pagamento dividido</strong> guarda em cada venda a lista de formas com o valor de cada uma (ex.: Dinheiro R$ 25,00 + Pix R$ 34,90). Para essa lista ficar salva no banco, rode uma única vez este comando no <strong>SQL Editor</strong> do Supabase (mesmo lugar dos outros SQLs). Sem ele, a divisão é juntada ao campo Entrega da venda para não se perder.</p>'
+  + '<p><a href="https://supabase.com/dashboard/project/ucxqzidfkpwqaoxfmuae" target="_blank" rel="noopener">Abrir o painel do Supabase do Empório</a></p>'
+  + '<div class="field"><label>SQL de ativação</label><textarea id="sqlPagText" readonly style="min-height:90px;font-family:ui-monospace,Menlo,monospace;font-size:12px">'+esc(SQL_PAGAMENTOS)+'</textarea></div>'
+  + '<div style="display:flex;gap:8px"><button class="btn btn-primary" style="flex:1" onclick="copiarSqlPagamentos()">Copiar o SQL</button><button class="btn btn-ghost" onclick="closeSheet()">Fechar</button></div>');
+};
+window.copiarSqlPagamentos = function(){
+  var t=$("sqlPagText"); t.focus(); t.select();
+  function ok(){ toast("SQL copiado — cole no SQL Editor do Supabase e clique em Run."); }
+  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(SQL_PAGAMENTOS).then(ok,function(){ document.execCommand("copy"); ok(); }); }
   else { document.execCommand("copy"); ok(); }
 };
 var SQL_OBS = "alter table public.pedidos add column if not exists observacao text;";
